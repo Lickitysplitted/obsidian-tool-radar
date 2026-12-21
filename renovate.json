@@ -3,7 +3,8 @@
   "extends": [
     "config:recommended",
     "customManagers:dockerfileVersions",
-    "docker:pinDigests"
+    "docker:pinDigests",
+    "helpers:pinGitHubActionDigests"
   ],
   "packageRules": [
     {
