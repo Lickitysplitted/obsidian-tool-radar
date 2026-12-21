@@ -1,44 +1,29 @@
-# Obsidian tool radar: Docker option
+# Obsidian tool radar: Docker option (watcher + Claude Code + optional LiveSync, one container)
 #
-#   cp .env.example .env                              # paths and user IDs
-#   cp vault-research.env.example vault-research.env  # Claude auth (secret)
-#   docker compose up -d --build                      # watcher only (vault synced some other way)
-#   docker compose --profile livesync up -d --build   # watcher + headless LiveSync CLI
+#   cp .env.example .env                              # paths, user IDs, first-run LiveSync setup
+#   cp vault-research.env.example vault-research.env  # Claude auth (secret); .env works too
+#   docker compose up -d                              # pulls the published image
+#   docker compose up -d --build                      # or build it from this checkout
 #
 # See docs/docker.md.
 
 services:
   watcher:
+    image: ghcr.io/lickitysplitted/obsidian-tool-radar:latest
     build:
       context: .
       dockerfile: docker/Dockerfile
-      args:
-        CLAUDE_CODE_VERSION: ${CLAUDE_CODE_VERSION:-latest}
-    image: obsidian-tool-radar:local
     restart: unless-stopped
+    # Settings and secrets reach the container from these (both gitignored, both optional).
+    # Don't add an environment: block for them: it would override the values in these files.
     env_file:
+      - path: .env
+        required: false
       - path: vault-research.env
-        required: true
-    environment:
-      PUID: ${PUID:-1000}
-      PGID: ${PGID:-1000}
+        required: false
     volumes:
       - ${VAULT_DIR:?set VAULT_DIR in .env}:/vault
-      - watcher-data:/data
-
-  # Optional: keep the vault in sync with a Self-hosted LiveSync CouchDB, no Obsidian needed.
-  # Upstream publishes amd64 images only; on ARM64 add -f compose.livesync-build.yaml.
-  livesync:
-    profiles: ["livesync"]
-    image: ghcr.io/vrtmrz/livesync-cli:${LIVESYNC_TAG:-latest}
-    restart: unless-stopped
-    user: "${PUID:-1000}:${PGID:-1000}"
-    environment:
-      HOME: /data
-    command: ["--vault", "/vault", "daemon"]
-    volumes:
-      - ${LIVESYNC_DB_DIR:-./livesync-db}:/data
-      - ${VAULT_DIR:?set VAULT_DIR in .env}:/vault
+      - watcher-data:/data   # research state, Claude Code config, LiveSync database and settings
 
 volumes:
   watcher-data:

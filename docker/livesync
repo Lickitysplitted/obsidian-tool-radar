@@ -1,0 +1,4 @@
+#!/bin/sh
+# LiveSync CLI with its local database (and .livesync/settings.json) under /data/livesync.
+# It never needs the Claude credentials, so it doesn't get them.
+exec env -u CLAUDE_CODE_OAUTH_TOKEN -u ANTHROPIC_API_KEY node /opt/livesync/dist/index.cjs /data/livesync "$@"

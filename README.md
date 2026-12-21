@@ -56,14 +56,15 @@ Line states: plain = queued · ⏳ = researching · ✅ = done (linked) · ⚠�
 | | Docker | Native (systemd) |
 |---|---|---|
 | What you need | Docker + Compose | Python 3, Claude Code, systemd |
-| Vault sync | Bring your own, or the bundled LiveSync CLI container | Bring your own (Syncthing, LiveSync CLI) |
+| Vault sync | Bring your own, or the LiveSync CLI built into the image | Bring your own (Syncthing, LiveSync CLI) |
 | Guide | **[docs/docker.md](docs/docker.md)** | The checklist below |
 
 Docker quick start:
 ```bash
 cp .env.example .env && cp vault-research.env.example vault-research.env   # edit both
-docker compose up -d --build                    # or: docker compose --profile livesync up -d --build
+docker compose up -d      # pulls ghcr.io/lickitysplitted/obsidian-tool-radar (amd64 + arm64)
 ```
+Versions inside the image are pinned and updated by Renovate PRs; see [Updating](docs/docker.md#updating).
 
 ## Setup checklist (native)
 
@@ -99,8 +100,8 @@ These hold credentials or personal data, so `.gitignore` excludes them. Create y
 | File | Contains | Create it from |
 |---|---|---|
 | `~/.config/vault-research.env` (Docker: `./vault-research.env`) | Claude OAuth token or API key | `vault-research.env.example` |
-| `.env` (Docker only) | Vault path, user IDs, versions | `.env.example` |
-| `<db-dir>/.livesync/settings.json` | CouchDB URL, user, password, E2EE passphrase | `docs/livesync-cli-settings.md` (only if you use LiveSync) |
+| `.env` (Docker only) | Vault path, user IDs, first-run LiveSync setup URI | `.env.example` |
+| `<db-dir>/.livesync/settings.json` | CouchDB URL, user, password, E2EE passphrase | Docker: written from `LIVESYNC_SETUP_URI` on first start. Native: `docs/livesync-cli-settings.md` (only if you use LiveSync) |
 | `Lab Profile.md` (vault root) | Your environment, for the fit verdict | `templates/Lab Profile.example.md` |
 | `Research Queue.md`, `Research/` | Your queue and research notes | Created in your vault; nothing to copy |
 | `~/.local/state/vault-research/` | Research history and dedupe index | Created automatically on first run |
@@ -120,6 +121,8 @@ These hold credentials or personal data, so `.gitignore` excludes them. Create y
 | `RESEARCH_TIMEOUT` | `2400` | Seconds per item |
 | `SETTLE_SECONDS` / `POLL_SECONDS` | `20` / `10` | Quiet time before pickup / check interval |
 | `MAX_ATTEMPTS` | `3` | Retries (5 min × attempt backoff) before ⚠️ |
+| `LIVESYNC` | `on` | Docker only: `off` = don't run LiveSync in the container |
+| `LIVESYNC_SETUP_URI` / `LIVESYNC_SETUP_PASSPHRASE` | unset | Docker only, secret: first-run LiveSync setup into an empty vault folder; see [docs/docker.md](docs/docker.md) |
 
 To preview the exact prompt for an input: `python3 vault_research_watcher.py --print-prompt https://github.com/owner/repo`
 
