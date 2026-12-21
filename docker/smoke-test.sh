@@ -33,12 +33,18 @@ EOF
 reset() { docker volume rm -f "$DATA" "$VAULT" >/dev/null 2>&1 || true
           in_vols "chown 1000:1000 /data /vault; $1"; }
 in_vols() { docker run --rm --entrypoint sh -v "$DATA:/data" -v "$VAULT:/vault" "$STUB" -c "$1"; }
-SETTINGS='mkdir -p /data/livesync/.livesync && echo {} > /data/livesync/.livesync/settings.json && chown -R 1000:1000 /data'
+SETTINGS_ONLY='mkdir -p /data/livesync/.livesync && echo {} > /data/livesync/.livesync/settings.json && chown -R 1000:1000 /data'
+SETTINGS="$SETTINGS_ONLY && touch /data/livesync/.first-pull-done && chown 1000:1000 /data/livesync/.first-pull-done"
 run() { docker run --rm -v "$DATA:/data" -v "$VAULT:/vault" "$@" 2>&1; }
 
 # A: real tools are in the real image
 docker run --rm --entrypoint sh "$IMAGE" -c 'claude --version && livesync --help' >/dev/null 2>&1 \
   || fail "A: claude --version or livesync --help failed"
+
+# A2: LiveSync never gets the Claude credentials (fake node prints the env it receives)
+docker run --rm --entrypoint sh -e CLAUDE_CODE_OAUTH_TOKEN=t -e ANTHROPIC_API_KEY=k "$IMAGE" -c \
+  'mkdir /tmp/f && printf "#!/bin/sh\nenv\n" > /tmp/f/node && chmod +x /tmp/f/node && PATH=/tmp/f:$PATH livesync' \
+  | grep -qE 'CLAUDE_CODE_OAUTH_TOKEN|ANTHROPIC_API_KEY' && fail "A2: Claude credentials passed to LiveSync"
 
 # B: LIVESYNC=off runs only the watcher
 reset ""
@@ -56,6 +62,20 @@ calls=$(in_vols 'cat /data/calls')
 --vault /vault daemon" ] || fail "C: calls were: $calls"
 [ "$(in_vols 'cat /data/passphrase')" = pw ] || fail "C: passphrase not passed on stdin"
 in_vols '! grep -q LIVESYNC_SETUP /data/env' || fail "C: setup vars leaked to the watcher"
+in_vols '[ -e /data/livesync/.first-pull-done ]' || fail "C: first pull not recorded"
+
+# H: settings but no recorded first pull (it failed, or setup was done by hand): pull before the daemon
+reset "$SETTINGS_ONLY"
+if run "$STUB" sh -c 'sleep 3' >/dev/null; then fail "H: exited 0"; fi
+calls=$(in_vols 'cat /data/calls')
+[ "$calls" = "--vault /vault sync
+--vault /vault daemon" ] || fail "H: calls were: $calls"
+in_vols '[ -e /data/livesync/.first-pull-done ]' || fail "H: first pull not recorded"
+
+# J: symlinks planted in /data must not make the root phase chown system paths
+reset "ln -s /usr/share /data/state; ln -s /usr/lib /data/livesync"
+out=$(run -e LIVESYNC=off "$STUB" stat -c %u /usr/share /usr/lib) || true
+[ "$(echo "$out" | tail -n 2 | tr '\n' ' ')" = "0 0 " ] || fail "J: system paths re-owned: $out"
 
 # D: never do a first pull into a vault that already has notes
 reset "echo hi > /vault/note.md"

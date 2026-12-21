@@ -4,16 +4,20 @@
 # 3. Run the LiveSync daemon next to the watcher; if either stops, stop both so Docker restarts them.
 set -e
 SETTINGS=/data/livesync/.livesync/settings.json
+PULLED=/data/livesync/.first-pull-done   # written only after the first full pull succeeds
 
 if [ "$(id -u)" = "0" ]; then
-  mkdir -p /data "$STATE_DIR" /data/livesync
-  chown "$PUID:$PGID" /data "$STATE_DIR" /data/livesync
+  # Only /data itself is touched as root: anything inside it is writable by PUID, and a planted
+  # symlink there would make a root chown follow it. Subfolders are created after dropping root.
+  mkdir -p /data
+  chown "$PUID:$PGID" /data
   if [ ! -w /vault ] || ! gosu "$PUID:$PGID" test -w /vault; then
     echo "entrypoint: /vault is not writable by $PUID:$PGID. Set PUID/PGID to the owner of your vault folder (id -u / id -g)." >&2
     exit 1
   fi
   exec gosu "$PUID:$PGID" "$0" "$@"
 fi
+mkdir -p "$STATE_DIR" /data/livesync
 
 run_livesync=no
 if [ "${LIVESYNC:-on}" != "off" ]; then
@@ -27,11 +31,16 @@ if [ "${LIVESYNC:-on}" != "off" ]; then
     fi
     echo "entrypoint: importing LiveSync settings and pulling the vault (first run)"
     printf '%s\n' "${LIVESYNC_SETUP_PASSPHRASE:-}" | livesync setup "$LIVESYNC_SETUP_URI"
-    livesync --vault /vault sync
     run_livesync=yes
   else
     echo "entrypoint: LiveSync not configured; running the watcher only."
   fi
+fi
+# Settings without a recorded pull: the first pull failed part-way, or setup was done by hand.
+if [ "$run_livesync" = yes ] && [ ! -e "$PULLED" ]; then
+  echo "entrypoint: running the first full LiveSync pull"
+  livesync --vault /vault sync
+  touch "$PULLED"
 fi
 # The research run must never see sync credentials.
 unset LIVESYNC_SETUP_URI LIVESYNC_SETUP_PASSPHRASE
