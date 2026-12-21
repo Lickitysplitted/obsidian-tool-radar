@@ -1,0 +1,3 @@
+#!/bin/sh
+# LiveSync CLI with its local database (and .livesync/settings.json) under /data/livesync.
+exec node /opt/livesync/dist/index.cjs /data/livesync "$@"
