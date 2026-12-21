@@ -44,7 +44,23 @@ Leave `VAULT_PATH`, `STATE_DIR` and `DEEPSCOPE_DIR` unset; the image sets them. 
 
 **First-run rules:** the container never does a first pull into a vault folder that already has notes (dot folders like `.obsidian` don't count). If the first pull fails part-way, the next start retries it before the daemon runs. The setup URI and passphrase are removed from the environment before the watcher starts. LiveSync never gets the Claude credentials.
 
-To run other LiveSync commands (for example `unlock-remote`), run them as the container user: `docker compose exec --user "$PUID:$PGID" watcher livesync unlock-remote`. See [livesync-cli-settings.md](livesync-cli-settings.md) for the messages you may hit.
+### Running other LiveSync commands
+
+The CLI allows only one process per database, so commands like `unlock-remote` or `mark-resolved` can't run next to the daemon. Run them with the daemon stopped, as the container user:
+```bash
+docker compose stop watcher
+docker compose run --rm --user "$PUID:$PGID" --entrypoint livesync watcher unlock-remote
+docker compose start watcher
+```
+In Portainer, set `LIVESYNC=off` and redeploy. Then open the container console as user `PUID:PGID`, run `livesync unlock-remote`, set `LIVESYNC` back to `on`, and redeploy again. See [livesync-cli-settings.md](livesync-cli-settings.md) for the messages you may hit.
+
+**Redo a bad setup** (wrong URI or database): with LiveSync stopped as above, run `rm -rf /data/livesync` in the container, then start again with the setup variables set and an empty vault folder. This leaves research history and Claude config alone.
+
+### Upgrading from the two-service layout
+
+Older versions ran LiveSync as a separate `livesync` service with its database in `LIVESYNC_DB_DIR` (`./livesync-db`). The single container doesn't read that folder:
+1. Remove the old service: `docker compose up -d --remove-orphans`. Otherwise, the old `livesync` container keeps running beside the new one.
+2. Set it up fresh: move the old vault folder aside, point `VAULT_DIR` at an empty folder, and follow step 2 of the checklist. Your notes come back from CouchDB. Delete the old vault folder and `./livesync-db` once everything is synced.
 
 ## Updating
 
