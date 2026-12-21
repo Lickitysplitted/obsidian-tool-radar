@@ -1,0 +1,29 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "config:recommended",
+    "customManagers:dockerfileVersions",
+    "docker:pinDigests"
+  ],
+  "packageRules": [
+    {
+      "description": "The LiveSync CLI's native modules are built for Node 22; a new major needs a new LiveSync image first.",
+      "matchDatasources": ["docker"],
+      "matchPackageNames": ["node"],
+      "matchUpdateTypes": ["major"],
+      "enabled": false
+    },
+    {
+      "description": "Claude Code releases often; batch it weekly.",
+      "matchPackageNames": ["@anthropic-ai/claude-code"],
+      "schedule": ["before 6am on monday"]
+    },
+    {
+      "description": "Merge this together with the LiveSync plugin update on your Obsidian devices.",
+      "matchPackageNames": ["ghcr.io/vrtmrz/livesync-cli"],
+      "prBodyNotes": [
+        "Merge this when your Obsidian devices are on LiveSync {{newVersion}} (or about to be), so the headless CLI and the plugin stay on the same version."
+      ]
+    }
+  ]
+}
