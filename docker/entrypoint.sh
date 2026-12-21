@@ -51,6 +51,9 @@ livesync --vault /vault daemon &
 ls_pid=$!
 "$@" &
 w_pid=$!
+# Without this, the shell dies on SIGTERM, tini exits and the kernel kills both children
+# mid-shutdown. Wait for them so LiveSync can push in-flight changes.
+trap 'kill -TERM "$ls_pid" "$w_pid" 2>/dev/null; wait; exit 143' TERM INT
 # ponytail: 2 s poll because dash has no `wait -n`; worst case a dead process is noticed 2 s late
 while kill -0 "$ls_pid" 2>/dev/null && kill -0 "$w_pid" 2>/dev/null; do sleep 2; done
 if kill -0 "$ls_pid" 2>/dev/null; then echo "entrypoint: watcher exited; stopping LiveSync" >&2

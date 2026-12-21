@@ -23,7 +23,8 @@ echo "\$*" >> /data/calls
 case "\$*" in
   setup*) cat > /data/passphrase
           mkdir -p /data/livesync/.livesync && echo '{}' > /data/livesync/.livesync/settings.json ;;
-  *daemon) [ -e /data/daemon-fail ] && exit 3; exec sleep 600 ;;
+  *daemon) [ -e /data/daemon-fail ] && exit 3
+           trap 'sleep 1; touch /data/ls-graceful; exit 0' TERM; sleep 600 & wait ;;
 esac
 exit 0
 S
@@ -95,12 +96,15 @@ out=$(run "$STUB" sh -c 'echo watcher-ran') || fail "F: exit $?: $out"
 echo "$out" | grep -q 'LiveSync not configured' || fail "F: no notice: $out"
 echo "$out" | grep -q watcher-ran || fail "F: watcher did not run"
 
-# G: docker stop is prompt
+# G: docker stop is prompt, and both processes get to finish their own shutdown
 reset "$SETTINGS"
-docker run -d --name otr-smoke-g-$$ -v "$DATA:/data" -v "$VAULT:/vault" "$STUB" sleep 60 >/dev/null
+docker run -d --name otr-smoke-g-$$ -v "$DATA:/data" -v "$VAULT:/vault" "$STUB" \
+  sh -c 'trap "sleep 1; touch /data/w-graceful; exit 0" TERM; sleep 60 & wait' >/dev/null
 sleep 3
 t=$(date +%s)
 docker stop -t 10 otr-smoke-g-$$ >/dev/null
 [ $(( $(date +%s) - t )) -lt 8 ] || fail "G: docker stop took too long"
+in_vols '[ -e /data/ls-graceful ]' || fail "G: LiveSync was killed before finishing its shutdown"
+in_vols '[ -e /data/w-graceful ]' || fail "G: watcher was killed before finishing its shutdown"
 
 echo "smoke: ok"
