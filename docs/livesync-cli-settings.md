@@ -2,6 +2,8 @@
 
 If you sync your vault to the server with the Self-hosted LiveSync **headless CLI**, it keeps its settings in `<db-dir>/.livesync/settings.json`. That file holds your CouchDB URL, username, password and E2EE passphrase, so it's gitignored. Create your own as described here.
 
+> **Docker:** the image writes this file for you from `LIVESYNC_SETUP_URI` on first start; see [docker.md](docker.md). In the container, `livesync-cli <db-dir>` below is `livesync` (database at `/data/livesync`). The error table still applies.
+
 > Your **setup URI** is just as sensitive as the settings file: it contains the same credentials. Don't paste it into issues, chats or commits.
 
 ## Recommended: import from a working device
