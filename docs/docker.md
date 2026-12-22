@@ -70,6 +70,17 @@ The image pins its versions in `docker/Dockerfile`: the LiveSync CLI image, Clau
 - **Claude Code:** PRs come weekly. Auto-update is disabled inside the container.
 - **Node:** major versions are held back, because the LiveSync CLI's native modules are built for Node 22.
 
+**Image tags:**
+
+| Tag | Moves? | Use it for |
+|---|---|---|
+| `latest` | Every merge to `main` | Always running the newest build |
+| `X.Y.Z` (e.g. `1.0.0`) | Never | Pinning a stack to a known release |
+| `X.Y` | With each `X.Y.*` release | Getting patch releases without editing the stack |
+| `sha-<commit>` | Never | Running exactly one commit |
+
+A release comes from a git tag on `main`: `git tag v1.0.1 && git push origin v1.0.1`. CI tests that commit and publishes `1.0.1` and `1.0`. Bump the patch number for dependency updates and fixes, the minor number for new behaviour, and the major number when your settings or volumes need changes.
+
 **Enable Renovate on your fork** (one time):
 1. Open https://github.com/apps/renovate and click **Install**.
 2. Choose your account, then **Only select repositories**, and pick the repository.

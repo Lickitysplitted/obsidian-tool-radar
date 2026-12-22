@@ -62,7 +62,7 @@ Line states: plain = queued · ⏳ = researching · ✅ = done (linked) · ⚠�
 Docker quick start:
 ```bash
 cp .env.example .env && cp vault-research.env.example vault-research.env   # edit both
-docker compose up -d      # pulls ghcr.io/lickitysplitted/obsidian-tool-radar (amd64 + arm64)
+docker compose up -d      # pulls ghcr.io/lickitysplitted/obsidian-tool-radar:latest (amd64 + arm64); pin e.g. :1.0.0 instead
 ```
 Versions inside the image are pinned and updated by Renovate PRs; see [Updating](docs/docker.md#updating).
 
