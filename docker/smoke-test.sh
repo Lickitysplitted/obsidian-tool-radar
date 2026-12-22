@@ -41,6 +41,8 @@ run() { docker run --rm -v "$DATA:/data" -v "$VAULT:/vault" "$@" 2>&1; }
 # A: real tools are in the real image
 docker run --rm --entrypoint sh "$IMAGE" -c 'claude --version && livesync --help' >/dev/null 2>&1 \
   || fail "A: claude --version or livesync --help failed"
+docker run --rm --user 1000:1000 -e HOME=/tmp --entrypoint sh "$IMAGE" -c 'claude --version && livesync --help' >/dev/null 2>&1 \
+  || fail "A: claude or livesync can't run as a non-root user (file permissions)"
 
 # A2: LiveSync never gets the Claude credentials (fake node prints the env it receives)
 docker run --rm --entrypoint sh -e CLAUDE_CODE_OAUTH_TOKEN=t -e ANTHROPIC_API_KEY=k "$IMAGE" -c \

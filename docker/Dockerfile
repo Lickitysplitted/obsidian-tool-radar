@@ -22,7 +22,9 @@ COPY vault_research_watcher.py /app/vault_research_watcher.py
 COPY skills/deepscope /opt/deepscope
 COPY --chmod=755 docker/livesync /usr/local/bin/livesync
 COPY --chmod=755 docker/entrypoint.sh /usr/local/bin/entrypoint
-RUN chmod -R a+rX /app /opt/deepscope /opt/livesync
+# /opt/livesync is left out: upstream's files are already world-readable, and chmod -R would copy all
+# 46 MB of them into a new layer. Smoke test A checks they run as a non-root user.
+RUN chmod -R a+rX /app /opt/deepscope
 
 # Updates come from rebuilding the image, not from inside the container.
 ENV DISABLE_AUTOUPDATER=1 \
