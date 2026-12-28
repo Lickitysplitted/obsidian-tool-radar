@@ -3,7 +3,7 @@
 
 # LiveSync CLI: copied from the official image (literal tag so Renovate can bump it).
 # Match it to the LiveSync plugin version on your Obsidian devices.
-FROM ghcr.io/vrtmrz/livesync-cli:1.0.57-cli@sha256:9830f3cb71fa60b30dcd04031da72f5d926d91b0ece2e576055b5079f8c114f8 AS livesync
+FROM ghcr.io/vrtmrz/livesync-cli:1.0.59-cli@sha256:3d14dd0581804d832bcc86e55e7fa6dc6f85ea3460f9df0da5b39632de51cb42 AS livesync
 
 # Same base as the upstream CLI image, so its prebuilt native modules fit.
 FROM node:22-slim@sha256:c88745c2d38bc82ba20d2bdfdb18423b1d2b8968dbcfc6dbae140044ed14b31e
